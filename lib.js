@@ -1,12 +1,15 @@
 import {createClient} from '@supabase/supabase-js';
 export const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY);
-export const J=(o,s=200)=>Response.json(o,{status:s});
+export const J=(o,s=200)=>Response.json(s===401?{...o,why:globalThis.__why}:o,{status:s});
 export async function who(req){
+  globalThis.__why='';
   const t=(req.headers.get('authorization')||'').replace('Bearer ','');
   const a=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-  const {data}=await a.auth.getUser(t);
-  if(!data?.user)return null;
-  return (await db().from('profiles').select('*').eq('id',data.user.id).single()).data;
+  const {data,error}=await a.auth.getUser(t);
+  if(!data?.user){globalThis.__why='getUser: '+(error?.message||'no user')+' | anonSet='+!!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;return null}
+  const r=await db().from('profiles').select('*').eq('id',data.user.id).single();
+  if(!r.data){globalThis.__why='profile: '+(r.error?.message||'none');return null}
+  return r.data;
 }
 export const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export const mark=(qs,a)=>qs.filter(q=>(q.answers||[]).map(norm).includes(norm(a?.[q.id]))).length;
