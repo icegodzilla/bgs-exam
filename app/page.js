@@ -3,7 +3,7 @@ import {useState,useEffect,useRef,useCallback} from 'react';
 import {createClient} from '@supabase/supabase-js';
 const sb=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 let tok='';
-export const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}}).then(r=>r.json());
+const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}}).then(r=>r.json());
 const O={timeZone:'Africa/Lagos'};
 const day=t=>new Date(t).toLocaleDateString('en-NG',{...O,weekday:'long',day:'numeric',month:'short'});
 const tm=t=>new Date(t).toLocaleTimeString('en-NG',{...O,hour:'numeric',minute:'2-digit'});
@@ -44,10 +44,19 @@ function Auth(){
 }
 
 function Dash(){
-  const [st,setSt]=useState({}),[board,setBoard]=useState(null),[exam,setExam]=useState(null);
+  const [st,setSt]=useState({}),[board,setBoard]=useState(null),[exam,setExam]=useState(null),[err,setErr]=useState('');
   const load=useCallback(async()=>{
-    const r={};for(const n of [1,2,3])r[n]=await api('stage/'+n);
-    setSt(r);setBoard(await api('board'));
+    try{
+      const r={};
+      for(const n of [1,2,3]){
+        const res=await fetch('/api/stage/'+n,{headers:{Authorization:'Bearer '+tok}});
+        const t=await res.text();
+        try{r[n]=JSON.parse(t)}catch{setErr('Server said '+res.status+': '+t.slice(0,200));return}
+      }
+      setErr(r[1].e?'Server said: '+JSON.stringify(r[1])+' (token length '+tok.length+')':'');
+      setSt(r);
+      try{setBoard(await api('board'))}catch{}
+    }catch(e){setErr('Problem: '+String(e))}
   },[]);
   useEffect(()=>{load();const t=setInterval(()=>{if(!exam)load()},20000);return()=>clearInterval(t)},[load,exam]);
   async function start(n){
@@ -58,6 +67,7 @@ function Dash(){
   return <>
     <h1>Your exams</h1>
     <button onClick={()=>sb.auth.signOut()}>Log out</button>
+    {err&&<div className="warn">{err}</div>}
     {[1,2,3].map(n=>{const x=st[n];if(!x||x.e)return null;const g=x.stage;return <div key={n} className={'card'+(x.phase==='result'?' done':'')}>
       <h2>{n===3?'Final':'Stage '+n}</h2>
       <p>{day(g.starts_at)}, {tm(g.starts_at)} to {tm(g.ends_at)} (Nigerian time)</p>
