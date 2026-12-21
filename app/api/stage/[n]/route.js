@@ -10,9 +10,8 @@ export async function GET(req,{params}){
   const x=await load(req,params);if(x.err)return x.err;
   const {n,d,c,mine,s}=x,now=Date.now(),st=+new Date(s.starts_at),en=+new Date(s.ends_at),base={stage:info(s)};
   let a=mine[n];
-  // Leaving the exam page submits it. If that signal never arrived, finalise here.
   if(a&&!a.submitted_at)a=(await d.from('attempts').update({submitted_at:new Date().toISOString(),score:0}).eq('id',a.id).select().single()).data;
-  if(!(n===1||passed(c,mine[n-1])))return J({...base,phase:'eliminated'});
+  if(!(n===1||passed(c,mine[n-1])))return J({...base,phase:now<+new Date(c.S[n-1].ends_at)+36e5?'soon':'eliminated'});
   if(now<st)return J({...base,phase:'soon'});
   if(!a)return J({...base,phase:now<en?'open':'eliminated'});
   if(now<en+36e5)return J({...base,phase:'waiting'});
