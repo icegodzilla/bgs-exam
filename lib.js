@@ -3,9 +3,10 @@ export const db=()=>createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.en
 export const J=(o,s=200)=>Response.json(o,{status:s});
 export async function who(req){
   const t=(req.headers.get('authorization')||'').replace('Bearer ','');
-  const d=db(),{data}=await d.auth.getUser(t);
+  const a=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  const {data}=await a.auth.getUser(t);
   if(!data?.user)return null;
-  return (await d.from('profiles').select('*').eq('id',data.user.id).single()).data;
+  return (await db().from('profiles').select('*').eq('id',data.user.id).single()).data;
 }
 export const norm=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export const mark=(qs,a)=>qs.filter(q=>(q.answers||[]).map(norm).includes(norm(a?.[q.id]))).length;
