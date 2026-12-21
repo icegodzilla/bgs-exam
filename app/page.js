@@ -4,7 +4,7 @@ import {useState,useEffect,useRef,useCallback} from 'react';
 import {createClient} from '@supabase/supabase-js';
 const sb=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 let tok='',hold=false;
-const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}).then(r=>r.json());
+const api=(p,o={})=>fetch('/api/'+p,{...o,headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'}}).then(r=>r.json());
 const O={timeZone:'Africa/Lagos'};
 const day=t=>new Date(t).toLocaleDateString('en-NG',{...O,weekday:'long',day:'numeric',month:'short'});
 const tm=t=>new Date(t).toLocaleTimeString('en-NG',{...O,hour:'numeric',minute:'2-digit'});
